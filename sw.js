@@ -1,4 +1,4 @@
-const base=self.registration.scope, prefix='yu54:'+base+':',cacheName=prefix+'04324a70d7ac3a36';
+const base=self.registration.scope, prefix='yu54:'+base+':',cacheName=prefix+'33e80fc95745d220';
 const files=["index.html","manifest.json","OFL.txt","art0.json","art1.json","art2.json","art3.json","art4.json","art5.json","art6.json","art7.json","art8.json","art9.json"].map(path=>new URL(path,base).href);
 const index=files.find(path=>path.endsWith('/index.html'));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
