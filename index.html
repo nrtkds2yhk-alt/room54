@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-kxvRG1CUkkM8XIXgWYhyefNt9PTGOoG2DJO3zTYEyEE='; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'"><title></title><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADqUlEQVR4nO3cPW4TYRSG0SyBgoaSIgVLQIiSlbAWlCabYyEgsQIoHBlnnNcztr+/mTnSU8Yzd+53lFjE4eH9p+/Smz10n0DDBodicCgGh2JwKAaHYnAoBodicCgGh2JwKAaHYnAoBodicCgGh2JwKAaHYnAoBodicCgGh2JwKAaHYnAoBodicCgGh2JwKAaHYnAoBodicCgGR8/+/vl5qPskbwZHz+BQDA7F4FAMDsXgWFNVT+t48dm67+EQHK+C4zQ4XgXHaXC8qvHxjKZhEhyvguO0vePo+60ejqGD40JwwBEbDkfffQ1+Wo2DY6C7jxYcA919tOAY6O6jBcdAdx8tOAa6+2j1x7G63zjsJzgUg0Ox/jgmoTBOcCgGh2JwKAaHYsPh0DjBoRgcisGhGByKwaFYXRyPH7+k2jzezXfvO3n3vR2CY8TJu+/tEBwjTt59b4e64WjztDffve/k3fcGBxxwwDEajsMD/Hp6SlV9yOPFr7377AvbTP77x9cUHHDsG8dk141xpJNe/sKqk1/A0VIJHHDAAUd3HDecSstmx1hu4oaWHPny4IADDjj2jKPI0R4/e1yDy0I990xeFsdECRxwwAHHlnC0MTGpIJHGk8MBBxxwwHEnmoKbrYSj5eRlcdQ7PjjgaI7j/tNa/j/+lFXScvLBicABBxxwbADH8s2OpuSeyeGAAw444CiL457N9sVRZHI44IADDjhK4Xj34fNpRXY9uWYlFg0mhwMOOOCAAw444IADDjgq4bhhHRe+cvJhrSLXPDY5+NVNDgcc+8CxfF/LX3L+hwVLLnstjtlbnH/Pn7xk9guWjw0HHHDAMRqOx2/PVVr8k3uQbnjPkbrhNyMFJq9wiHDAAQccA+E4IVL7811lLr6ZyeGAAw44Noyj6K4LdsVm1zs5HHDAAceGcXRdeuGFrndyOOBYP46w8cKtdPLuxwHHuJN3Pw44xp28+3GMhUPL+v92pP694FhZcCi2LxzNHnUbwaGZdcGhuC449HzFv6VWuDscQwcHHDPL2QuOvk+7gbb8ngOOUgtscK+d/lg5/9u42bov6nRdcFQMjiXBAUcMjpXhaBkccMTggCPWH0ffmLgQHHDE4IAjtnccx5g4D46X4DgPjpfgOA8OxeBQDA7F4FAMDsXgUAwOxeBQDA7F4FAMDsXgUAwOxeBQDA7F4FAMDsXgUAwOxeBQDA7F4FAMDsXgUAwOxeBQDA7F4FAMDsXgUAwOxeBQDA7F/gGtxzpMWhdDeAAAAABJRU5ErkJggg=="><style>html,body{margin:0;min-height:100dvh;background:white;color-scheme:light}</style><script type="module">const parts=["art0.json","art1.json","art2.json","art3.json","art4.json","art5.json","art6.json","art7.json","art8.json","art9.json"];
+const bytes=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+let loading=false;
+async function unlock(value){
+ const code=value.trim().split('#k=').pop();
+ if(loading||!/^[-_a-zA-Z0-9]{43}$/.test(code))return;
+ loading=true;
+ const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))),n=>n.toString(16).padStart(2,'0')).join('');
+ if(fingerprint!=='07d413670fc5fbb6a0343cdaafaed3754207105934b228218c29a112c81ac73c'){loading=false;return}
+ document.body.textContent='正在打开…';
+ if(location.hash.startsWith('#k='))history.replaceState(null,'',location.pathname);
+ let page;
+ try{
+  const key=await crypto.subtle.importKey('raw',bytes(code.replaceAll('-','+').replaceAll('_','/')+'='),'AES-GCM',false,['decrypt']);
+  const blocks=await Promise.all(parts.map(async file=>{const r=await fetch(file);if(!r.ok)throw Error();return bytes(await r.json())}));
+  const data=await new Blob(blocks).arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
+  if(digest!=='829e72635fc2fc928003542999da49002bb729a9f3ce4198b58b9e3d0cf4d91d')throw Error();
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
+  page=JSON.parse(new TextDecoder().decode(raw))
+ }catch(e){loading=false;document.body.textContent='';if(e.name!=='OperationError')document.body.textContent='加载失败，请联网后重试。';return}
+ try{localStorage.setItem('room54-key',code)}catch{}
+ document.removeEventListener('pointerdown',hold);clearTimeout(timer);
+ document.title=String.fromCodePoint(29577)+'niverse';document.head.querySelector('style').remove();
+ const url=(data,type)=>URL.createObjectURL(new Blob([data],{type}));
+ globalThis.art={};
+ for(const [name,data] of Object.entries(page.assets)){
+  art[name]=url(bytes(data),name.endsWith('.png')?'image/png':name.endsWith('.webp')?'image/webp':'font/woff2')
+ }
+ const style=document.createElement('style');
+ style.textContent=page.css.replace('./fonts/museum-hand.woff2',art['fonts/museum-hand.woff2']);
+ document.head.append(style);
+ document.body.innerHTML=page.body;
+ const map={};
+ for(const [name,src] of Object.entries(page.modules)){
+  map[name]=url(src.replace(/from '\.\/(\w+)\.js'/g,(_,id)=>"from '"+map[id]+"'"),'text/javascript')
+ }
+ await import(map.app)
+}
+let timer;
+function hold(){clearTimeout(timer);timer=setTimeout(()=>{if(!loading)unlock(prompt('粘贴专属链接或钥匙')||'')},2000)}
+document.addEventListener('pointerdown',hold);
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>clearTimeout(timer));
+function start(){
+ let code='';
+ if(location.hash.startsWith('#k=')){code=location.hash.slice(3);history.replaceState(null,'',location.pathname)}
+ else try{code=localStorage.getItem('room54-key')||''}catch{}
+ if(code)unlock(code)
+}
+window.addEventListener('hashchange',()=>{if(!loading)start()});
+start()
+</script></head><body></body></html>
