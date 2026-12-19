@@ -5,10 +5,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
-  <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-M4feS7dTmi+q8zyVNgQcj1jz8y7BGcvIjD8vuPyjr0w='; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'"><title></title><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./cats-180.png"><meta name="apple-mobile-web-app-title" content="玉niverse"><style>html,body{margin:0;min-height:100dvh;background:white;color-scheme:light}</style><script type="module">const parts=["paws0.json","paws1.json","paws2.json","paws3.json","paws4.json","paws5.json","paws6.json","paws7.json","paws8.json","paws9.json","paws10.json","paws11.json","paws12.json","paws13.json"];
+  <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'sha256-1UhdD2NCZwsF0vaDgc+ZN/XO5dAHwXr2fuburkzqp/s='; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'"><title></title><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./cats-180.png"><meta name="apple-mobile-web-app-title" content="玉niverse"><style>html,body{margin:0;min-height:100dvh;background:white;color-scheme:light}body{display:grid;place-content:center;white-space:pre-line;text-align:center;font:16px/1.8 system-ui;color:#183765;padding:0 18px;box-sizing:border-box}button{font:inherit;border:0;border-radius:14px;background:#173561;color:white;min-height:48px;margin:16px auto 0;padding:8px 24px}button+button{background:#edf2fa;color:#183765}</style><script type="module">const parts=["paws0.json","paws1.json","paws2.json","paws3.json","paws4.json","paws5.json","paws6.json","paws7.json","paws8.json","paws9.json","paws10.json","paws11.json","paws12.json","paws13.json"];
 const bytes=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+const hashes=["d02a2e9bb60fbc1d0fccdb825a0c07767685920d52c4d1f5b831c9eebaa90548", "8e84a5758d5d1b2f7a52b95283c327cceb58587d14e5cdb7e2af8f8ba7bafed9", "0c8e3695958cc4668b1081aaba19e02fd654b015fc3c716c41f12ac41b934841", "a2e208b4932be89c63bc6fadb7f29cfbd856f5cc88ba2662414406cb9b0392da", "3aafc4b5b027bd69a522be4779c8e3da9445d37cf4e3278a04699bdfcaf8517d", "1e7830f039889f591e582494a21d373035e0c70c07f9720ec2013b5c0602a4d7", "a7f7601d304130a3faabcaf23b86ac110d1c6ca9abdc84adcc80eb45d1afa934", "1ffe45aca9c325fd0189e251b3c253db102a9a4a606e0a811140895344ee3279", "86ab78db81e1c2a1a0f849a843245b574085aed578a5c5b80cb07c4e1cf2633d", "4f1e453d03f638e7e8d7eb4fc7ae7dda14a30df58bf399c58b76ade6559eb931", "402ee2d5b04945d2df0c59e3a79fd232733cce565854186b6de5357240edb0e8", "1cb4ec5e23d3f18ff3aebdca75ced483998bbfb9740675e2b9dd2b7c70eb23d0", "7b04ffcbc719de8a7ce5c3deb952b07b32702779ef5f9604f68d619b2c54ac1e", "555228190403bf937e79e86ab8305827ec703af616831810ec5d411029ddc7fe"];
+const legacyHash="980f54e026823b5e888fb5c1a57dc2d3cb91bbeaef2edb4ae8f29e6841dcf2c3";
+const base=new URL('./',location.href).href;
+const prefix='yu54:'+base+':';
+const absolute=name=>new URL(name,base).href;
+const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+async function limit(promise,ms){
+ let t;
+ try{return await Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('timeout')),ms)})])}
+ finally{clearTimeout(t)}
+}
+async function openCache(name,existing=false){
+ try{
+  if(existing&&!await limit(caches.has(prefix+name),2500))return;
+  return await limit(caches.open(prefix+name),2500)
+ }catch{}
+}
+async function cached(cache,name,expected){
+ if(!cache)return;
+ try{
+  const r=await limit(cache.match(absolute(name)),3500);
+  if(!r)return;
+  const buf=await limit(r.arrayBuffer(),3500);
+  if(!expected||await digest(buf)===expected)return buf
+ }catch{}
+}
+function unpack(buf){return bytes(JSON.parse(new TextDecoder().decode(buf)))}
+async function download(name,hash){
+ const ctrl=new AbortController();
+ const timer=setTimeout(()=>ctrl.abort(),25000);
+ try{
+  const r=await fetch(absolute(name)+'?v='+hash.slice(0,16),{cache:'no-store',redirect:'error',signal:ctrl.signal});
+  if(!r.ok||r.redirected)throw Error('resource');
+  const buf=await r.arrayBuffer();
+  if(await digest(buf)!==hash)throw Error('mismatch');
+  return buf
+ }finally{clearTimeout(timer)}
+}
+async function prepare(){
+ const cache=await openCache('payload-'+hashes[0].slice(0,16));
+ const prior=await openCache('a6111eb8dbe01475',true);
+ const blocks=[];
+ let next=0,done=0,failed=false;
+ const progress=()=>document.body.textContent='正在准备房间 · '+done+' / '+parts.length+'\n请保持页面打开，已下载的部分会尽量保留。';
+ progress();
+ async function worker(){
+  while(next<parts.length&&!failed){
+   const i=next++,name=parts[i],hash=hashes[i];
+   try{
+    let buf=await cached(cache,name,hash);
+    if(!buf){
+     buf=await cached(prior,name,hash);
+     if(!buf){
+      try{buf=await download(name,hash)}
+      catch{if(navigator.onLine===false||failed)throw Error('offline');buf=await download(name,hash)}
+     }
+     if(cache)try{await limit(cache.put(absolute(name),new Response(buf,{headers:{'Content-Type':'application/json'}})),6000)}catch{}
+    }
+    blocks[i]=unpack(buf);
+    done++;progress()
+   }catch{failed=true}
+  }
+ }
+ await Promise.all([worker(),worker(),worker()]);
+ if(failed||done!==parts.length)throw Error('incomplete');
+ return new Blob(blocks).arrayBuffer()
+}
+async function previous(){
+ const cache=await openCache('5d0fc439fc8c4a59',true);
+ if(!cache)return;
+ const blocks=[];
+ for(let i=0;i<11;i++){
+  const buf=await cached(cache,'season'+i+'.json');
+  if(!buf)return;
+  blocks.push(unpack(buf))
+ }
+ const data=await new Blob(blocks).arrayBuffer();
+ if(await digest(data)===legacyHash)return data
+}
+function retry(code,old){
+ document.body.textContent='下载未完成，已保留原有记录。请联网后继续。';
+ function button(label,fn){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=label;
+  b.onclick=()=>{loading=false;unlock(code,fn)};
+  document.body.append(b)
+ }
+ button('继续下载',null);
+ if(old)button('先打开旧版',old)
+}
+// Cover a missing registration.update() completion or a missing worker reply.
+function watchStatus(isOld){
+ let watched,deadline,previousText;
+ function sync(){
+  const el=document.querySelector('[data-offline]');
+  if(!el)return;
+  const label=el.parentElement.querySelector('p');
+  if(label?.textContent==='房间版本 2.1')label.textContent=isOld?'旧版 · 联网后从原图标重新打开以继续下载':'房间版本 2.1 · 动作设置版';
+  const text=el.textContent;
+  if(watched===el&&previousText===text)return;
+  previousText=text;watched=el;
+  clearTimeout(deadline);
+  if(!text.startsWith('正在'))return;
+  deadline=setTimeout(()=>{
+   if(el.isConnected&&el.textContent===text){
+    el.textContent='检查超时，仍可使用当前版本。请确认网络后再试。'
+   }
+  },text.includes('准备')?90000:30000);
+ }
+ const observer=new MutationObserver(sync);
+ observer.observe(document.body,{subtree:true,childList:true});
+ sync()
+}
 let loading=false;
-async function unlock(value){
+async function unlock(value,old){
  const code=value.trim().split('#k=').pop();
  if(loading||!/^[-_a-zA-Z0-9]{43}$/.test(code))return;
  loading=true;
@@ -19,10 +132,16 @@ async function unlock(value){
  let page;
  try{
   const key=await crypto.subtle.importKey('raw',bytes(code.replaceAll('-','+').replaceAll('_','/')+'='),'AES-GCM',false,['decrypt']);
-  const blocks=await Promise.all(parts.map(async file=>{const r=await fetch(file);if(!r.ok)throw Error();return bytes(await r.json())}));
-  const data=await new Blob(blocks).arrayBuffer();
-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
-  if(digest!=='d18e4714b2af4637bb06cf8b0db44d9a4653ba164ee75e11d4c39d1805c6dc79')throw Error();
+  let data;
+  try{
+   data=old||await prepare();
+   if(await digest(data)!==(old?legacyHash:'d18e4714b2af4637bb06cf8b0db44d9a4653ba164ee75e11d4c39d1805c6dc79'))throw Error('invalid');
+  }catch{
+   document.body.textContent='正在检查本机旧版…';
+   const fallback=await previous().catch(()=>null);
+   retry(code,fallback);return
+  }
+  document.body.textContent='正在打开…';
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
   page=JSON.parse(new TextDecoder().decode(raw))
  }catch(e){loading=false;document.body.textContent='';if(e.name!=='OperationError')document.body.textContent='加载失败，请联网后重试。';return}
@@ -42,7 +161,7 @@ async function unlock(value){
  for(const [name,src] of Object.entries(page.modules)){
   map[name]=url(src.replace(/from '\.\/(\w+)\.js'/g,(_,id)=>"from '"+map[id]+"'"),'text/javascript')
  }
- await import(map.app)
+ await import(map.app);watchStatus(!!old)
 }
 let timer;
 function hold(){clearTimeout(timer);timer=setTimeout(()=>{if(!loading)unlock(prompt('粘贴专属链接或钥匙')||'')},2000)}
